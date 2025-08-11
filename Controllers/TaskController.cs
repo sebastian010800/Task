@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using System.Web.Mvc;
-using Task.Models; 
-using Task.Services; 
-
+﻿using System.Web.Mvc;
+using Task.Models;
+using Task.Services;
 
 namespace Task.Controllers
 {
@@ -15,76 +10,66 @@ namespace Task.Controllers
 
         public ActionResult Index()
         {
+            if (Session["UserEmail"] == null)
+            {
+                return RedirectToAction("Index", "Login");
+            }
             var tasks = _taskService.GetAllTasks();
             return View(tasks);
         }
 
-        // GET: Task/Create
         public ActionResult Create()
         {
-            return View();
+            return View("Form", new TaskModel()); 
         }
 
-        // POST: Task/Create
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Create(TaskModel task)
         {
-            try
+            if (ModelState.IsValid)
             {
-                if (ModelState.IsValid)
-                {
-                    _taskService.addTask(task); 
-                    return RedirectToAction("Index");
-                }
-                return View(task);
+                _taskService.addTask(task);
+                return RedirectToAction("Index");
             }
-            catch
+            return View("Form", task); 
+        }
+
+        public ActionResult Edit(int id)
+        {
+            var task = _taskService.GetTaskById(id);
+            if (task == null)
+                return HttpNotFound();
+
+            return View("Form", task); 
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit(TaskModel model)
+        {
+            if (ModelState.IsValid)
             {
-                Console.WriteLine("Error creating task");
-                return View(task);
+                _taskService.EditTask(model);
+                return RedirectToAction("Index");
             }
+            return View("Form", model);
         }
 
         public ActionResult editStateTask(int id)
         {
-            _taskService.changeStateTask(id); 
-            Console.WriteLine("Task state changed");
+            _taskService.changeStateTask(id);
             return RedirectToAction("Index");
         }
 
-        [HttpPost]
-        public ActionResult Edit(int id, FormCollection collection)
-        {
-            try
-            {
-                return RedirectToAction("Index");
-            }
-            catch
-            {
-                return View();
-            }
-        }
-
-        // GET: Task/Delete/5
         public ActionResult Delete(int id)
         {
-            return View();
-        }
+            var task = _taskService.GetTaskById(id);
+            if (task == null)
+                return HttpNotFound();
 
-        // POST: Task/Delete/5
-        [HttpPost]
-        public ActionResult Delete(int id, FormCollection collection)
-        {
-            try
-            {
-                // TODO: Add delete logic here
-
-                return RedirectToAction("Index");
-            }
-            catch
-            {
-                return View();
-            }
+            _taskService.DeleteTask(id);
+            return RedirectToAction("Index");
         }
     }
 }
